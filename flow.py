@@ -1,9 +1,9 @@
 from playwright.sync_api import sync_playwright
 from d2 import grid
-def shot(pg,n):pg.evaluate('()=>T.R()');pg.screenshot(path=f'/tmp/{n}.png')
+def shot(pg,n):pg.evaluate('()=>T.R()');pg.screenshot(path=f'tmp/{n}.png')
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-    pg=b.new_page(viewport={'width':390,'height':760},device_scale_factor=1.3,has_touch=True);pg.on('pageerror',lambda e:print('ERR',str(e)[:900]));pg.add_init_script('window.STOP=true');pg.goto('file:///tmp/test.html')
+    pg=b.new_page(viewport={'width':390,'height':760},device_scale_factor=1.3,has_touch=True);pg.on('pageerror',lambda e:print('ERR',str(e)[:900]));pg.add_init_script('window.STOP=true');pg.goto(__import__('pathlib').Path('tmp/test.html').resolve().as_uri())
     E=lambda j:pg.evaluate('()=>{'+j+'}')
     tk=lambda l:print(l,E("return [T.G.task,T.G.f[0].st,T.G.f[1].st,Math.round(T.G.f[0].ck),T.G.f[0].best].join()"))
     def tap(x):E(f"T.press('{x}');T.release('{x}')")
@@ -42,4 +42,4 @@ with sync_playwright() as p:
     E("T.G.clash&&0;let n=0;while(T.G.clash&&n++<900)T.step(1/60);T.run(.5);T.startFight(0,2,1);T.run(2.6);T.G.f[0].hp=300;T.G.f[0].ck=100;T.G.f[1].ai='dummy';T.press('ck');T.run(2.2);T.release('ck');T.run(.6)");shot(pg,'w13')
     r=pg.evaluate("()=>{const r=document.querySelector('#b-at').getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]}");pg.touchscreen.tap(*r);E('T.run(.1)');print('pad',E("return T.G.f[0].st"))
     b.close()
-grid([f'w{i}' for i in range(14)],'/tmp/g.png',5,390,760)
+grid([f'w{i}' for i in range(14)],'tmp/g.png',5,390,760)

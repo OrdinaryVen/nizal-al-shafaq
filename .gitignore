@@ -3,3 +3,4 @@ key.pem
 *.jks
 dist/
 __pycache__/
+tmp/

@@ -26,7 +26,7 @@ const cv=$('#gl'),gl=cv.getContext('webgl2',{antialias:false,stencil:false,depth
 if(!gl){$('#nogl').hidden=false;throw new Error('WebGL2 unavailable')}
 const HDR=!!(gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float'));
 function prog(vs,fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const h=gl.createShader(t);gl.shaderSource(h,'#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2DShadow;\n#define HD '+(HDR?'1.4':'1.0')+'\n'+s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))console.error(gl.getShaderInfoLog(h),s);gl.attachShader(p,h)}
- gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=gl.getUniformLocation(p,a.name)}gl.useProgram(p);for(const[k,v]of[['uN',1],['uS1',2],['uS2',3],['uRf',4],['uSc',5],['uBl',6]])if(u[k])gl.uniform1i(u[k],v);return{p,u}}
+ gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))console.error(gl.getProgramInfoLog(p));const u={};for(let i=0,n=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i<n;i++){const a=gl.getActiveUniform(p,i),k=a.name.replace('[0]','');u[k]=gl.getUniformLocation(p,a.name)}gl.useProgram(p);for(const[k,v]of[['uN',1],['uS1',2],['uS2',3],['uRf',4],['uSc',5],['uBl',6],['uAtl',7]])if(u[k])gl.uniform1i(u[k],v);return{p,u}}
 const NB=18;
 // tiling value noise, baked once (cheap on phones)
 {const N=256,C=64,L=new Float32Array(C*C).map(()=>Math.random()),d=new Uint8Array(N*N),s=x=>x*x*(3-2*x);for(let y=0;y<N;y++)for(let x=0;x<N;x++){const u=x/4,v=y/4,i=u|0,j=v|0,f=s(u-i),q=s(v-j),i2=(i+1)%C,j2=(j+1)%C;d[y*N+x]=255*((L[j*C+i]*(1-f)+L[j*C+i2]*f)*(1-q)+(L[j2*C+i]*(1-f)+L[j2*C+i2]*f)*q)}
@@ -47,7 +47,7 @@ void main(){mat4 m=B[int(b.x)]*b.z+B[int(b.y)]*(1.-b.z);vec4 w=m*vec4(p,1.);vec3
  if(uMode==1)w.xyz+=N*uOut*(.45+.13*d);
  if(uMode==4)w.xyz+=N*uOut*(1.+.55*sin(uT*21.+w.y*9.+w.x*7.))+vec3(0.,uOut*.6*max(0.,N.y),0.);
  vN=N;vC=c;vW=w.xyz;vT=t;vZ=n.z;gl_Position=VP*w;}`,
-`uniform int uMode;uniform vec3 uL,uSh,uFog,uRim,uCol,uCam;uniform float uFogD,uFlash,uAl,uT,uFace,uNear,uPaint,uMask;uniform vec4 uAlt;uniform sampler2D uTex;
+`uniform int uMode;uniform vec3 uL,uSh,uFog,uRim,uCol,uCam;uniform float uFogD,uFlash,uAl,uT,uFace,uNear,uPaint,uMask;uniform vec4 uAlt;uniform sampler2D uTex,uAtl;
 in vec3 vN,vC,vW;in vec2 vT;in float vZ;out vec4 o;${NOISE}${SHD}
 void main(){if(uMode==5){o=vec4(1.);return;}
  float d=distance(vW,uCam),fg=1.-exp(-pow(d*uFogD,2.));
@@ -58,7 +58,8 @@ void main(){if(uMode==5){o=vec4(1.);return;}
  vec3 N=normalize(vN),Q=normalize(uCam-vW);
  if(uMode==2){float f=pow(1.-abs(dot(N,Q)),1.3);float s=fb(vW.xy*2.4+vec2(vW.z,-uT*5.));float k=clamp(f*1.2+s*.9-.25,0.,1.);o=vec4(mix(mix(uCol*1.25+.06,vec3(1.,.98,.92),vC.r),uCol,smoothstep(.25,.6,k))*uAl*HD*(1.-.35*smoothstep(.7,1.,k)),uAl*.55);return;}
  vec3 c=vC;if(uAlt.w>0.){float lm=dot(c,vec3(.3,.59,.11));c=mix(c,uAlt.rgb*(lm*1.5+.05),uAlt.w);}
- if(vT.x>-.5&&vZ>0.){vec4 f=texture(uTex,vec2((clamp(vT.x,.01,.99)+uFace)/4.,vT.y));c=c*(1.-f.a)+f.rgb;}
+ if(vT.x>1.5)c*=texture(uAtl,vec2(vT.x-2.,vT.y)).rgb;
+ else if(vT.x>-.5&&vZ>0.){vec4 f=texture(uTex,vec2((clamp(vT.x,.01,.99)+uFace)/4.,vT.y));c=c*(1.-f.a)+f.rgb;}
  if(vT.x<-1.5&&vT.x>-2.5){o=vec4(mix(mix(c*1.1*HD,uFog,fg*.5),vec3(1.),uFlash),uMask);return;}
  if(uPaint>0.){float fs=1./(1.+max(0.,d-14.)*.05);vec2 q1=vec2(vW.x*.8+vW.z*.75,vW.y*1.25)*fs,q2=vec2(vW.x*2.3-vW.z*2.1+vW.y*.6,vW.y*4.6+vW.x*.5)*fs;float a1=fb(q1),a2=fb(q2+a1*1.6),a3=vn(q2*3.7);
   N=normalize(N+(vec3(a1,a2,a3)-.5)*.85);float w=smoothstep(-.5,.9,dot(N,uL)+(a2-.5)*.5)*mix(.3,1.,sE(vW+N*.12))*mix(.45,1.,sD(vW));c*=.66+.5*a1+.3*(a2-.5)+.12*(a3-.5);c=mix(c,c*vec3(.74,.8,1.06),smoothstep(.48,.68,a2)*.4);

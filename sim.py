@@ -5,4 +5,4 @@ const W={},P={},L=[],NM={};T.G.name=(t)=>{NM[t]=(NM[t]||0)+1};let mx=0,bad=0,cl=
 L.sort((a,b)=>a-b);return JSON.stringify(W)+' med '+L[L.length>>1].toFixed(0)+' min '+L[0].toFixed(0)+' max '+L[L.length-1].toFixed(0)+' combo '+mx+' clash '+cl+' bad '+bad+bl.join('|')+JSON.stringify(NM)'''
 with sync_playwright() as p:
     b=p.chromium.launch(args=['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader'])
-    pg=b.new_page(viewport={'width':400,'height':300});pg.set_default_timeout(0);pg.on('pageerror',lambda e:print('ERR',str(e)[:900]));pg.add_init_script('window.STOP=true');pg.goto('file:///tmp/test.html');print(pg.evaluate('()=>{'+js+'}'));b.close()
+    pg=b.new_page(viewport={'width':400,'height':300});pg.set_default_timeout(0);pg.on('pageerror',lambda e:print('ERR',str(e)[:900]));pg.add_init_script('window.STOP=true');pg.goto(__import__('pathlib').Path('tmp/test.html').resolve().as_uri());print(pg.evaluate('()=>{'+js+'}'));b.close()
