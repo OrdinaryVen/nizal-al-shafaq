@@ -4,3 +4,4 @@ key.pem
 dist/
 __pycache__/
 tmp/
+models/src/

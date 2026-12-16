@@ -38,36 +38,37 @@ function faceTex(d){const c=document.createElement('canvas');c.width=1024;c.heig
 const ATH=46*D2,APH=8*D2;
 const b64=(s,T)=>{const r=atob(s),n=r.length,u=new Uint8Array(n);for(let i=0;i<n;i++)u[i]=r.charCodeAt(i);return new T(u.buffer)};
 function rig(d){const R=BODIES[d.id],sx=R.sx,k=R.hk,h=p=>[p[0]*k,1.46+(p[1]-1.46)*k,p[2]*k],B=BIND.map(p=>p.slice());for(const s of[1,-1]){const o=s>0?3:6,q=s>0?9:12;B[o]=[s*sx,1.392,0];B[o+1]=[s*sx,1.124,0];B[o+2]=[s*sx,.879,0];B[q]=[s*.092,.93,0];B[q+1]=[s*.092,.51,0];B[q+2]=[s*.092,.09,0]}for(const i of[15,16,17])B[i]=h(BIND[i]);
+ if(R.J)for(let i=0;i<NB;i++)B[i]=R.J[i].slice();// real models carry their own joints
  const W=[],IB=new Float32Array(NB*16);for(let i=0;i<NB;i++){const p=PAR[i]<0?[0,0,0]:B[PAR[i]],t=M.trs(B[i][0]-p[0],B[i][1]-p[1],B[i][2]-p[2],0,0,i===3?ATH:i===6?-ATH:i===9?APH:i===12?-APH:0,1);W[i]=PAR[i]<0?t:M.mul(W[PAR[i]],t);const w=W[i],o=i*16;for(let r=0;r<3;r++)for(let c=0;c<3;c++)IB[o+c*4+r]=w[r*4+c];for(let r=0;r<3;r++)IB[o+12+r]=-(w[r*4]*w[12]+w[r*4+1]*w[13]+w[r*4+2]*w[14]);IB[o+15]=1}
  d.B=B;d.IB=IB;d.BW=W;return R}
 function buildFighter(d){const R=rig(d),m=new MB(1.6),w=d.wd,S=d.skin;
- {const p=b64(R.p,Int16Array),n=b64(R.n,Int8Array),c=b64(R.c,Uint8Array),b=b64(R.b,Uint8Array),f=b64(R.f,Uint16Array);for(let i=0;i<R.nv;i++){const j=i*3,q=i*4;m.v.push(p[j]/12000,p[j+1]/12000,p[j+2]/12000,n[j]/127,n[j+1]/127,n[j+2]/127,c[j]/255,c[j+1]/255,c[j+2]/255,b[q],b[q+1],b[q+2]/255,-1,b[q+3]/255)}for(let i=0;i<f.length;i++)m.i.push(f[i]);m.n=R.nv}
+ {const p=b64(R.p,Int16Array),n=b64(R.n,Int8Array),c=b64(R.c,Uint8Array),b=b64(R.b,Uint8Array),f=b64(R.f,Uint16Array),uv=R.real&&b64(R.u,Uint16Array);for(let i=0;i<R.nv;i++){const j=i*3,q=i*4;m.v.push(p[j]/12000,p[j+1]/12000,p[j+2]/12000,n[j]/127,n[j+1]/127,n[j+2]/127,c[j]/255,c[j+1]/255,c[j+2]/255,b[q],b[q+1],b[q+2]/255,...(uv?[(b[q+3]?4:2)+uv[i*2]/65535,uv[i*2+1]/65535]:[-1,b[q+3]/255]))}for(let i=0;i<f.length;i++)m.i.push(f[i]);m.n=R.nv}
  // X: places parts drawn around the old straight skeleton onto the new one
  const on=(i,dx=0,dy=0,dz=0,s=1)=>{m.X=M.mul(d.BW[i],M.mul(M.trs(dx,dy,dz,0,0,0,s),M.trs(-BIND[i][0],-BIND[i][1],-BIND[i][2])));m.wf=null;m.b=[i,0,1]},HX=M.mul(M.trs(0,1.46,0,0,0,0,R.hk),M.trs(0,-1.46,0)),sx=R.sx-.185;
  const jb=(y,j,e)=>clamp((y-(j-e))/(2*e),0,1),torW=p=>[1,0,jb(p[1],1.05,.09)];
  const skirt=(L,sp,r0,r1,col,edge,z=.9,h=1.0)=>{m.X=null;m.wf=p=>{const k=clamp((1.0-p[1])*1.2,0,.8);return[p[0]>0?9:12,0,k*clamp(Math.abs(p[0])*9,.3,1)]};m.sheet(30,16,(u,v)=>{const a=(u-.5)*sp-Math.PI/2,y=lerp(h,L,v),fo=.014*v*Math.sin(u*31+v*2),r=lerp(r0,r1,Math.pow(v,.8))+fo;return[Math.cos(a)*r*(1.05+.12*v),y+(Math.abs(u-.5)*2)**3*.07*v,Math.sin(a)*r*z-.012*v]},.006,p=>p[1]<L+.03?edge:col)};
- if(d.id==='haitham')skirt(.66,3.3,.172,.25,0xf1e6cd,0x138a86,.98);
+ if(d.id==='haitham'&&!R.real)skirt(.66,3.3,.172,.25,0xf1e6cd,0x138a86,.98);
  if(d.id==='layl')skirt(.5,3.5,.15,.25,0x2a2036,0x7a5bb0);
  if(d.id==='ghaith')skirt(.7,2.9,.182,.25,0x1d3358,0xeef3f6);
  if(d.id==='reem')skirt(.72,5.5,.142,.225,0xeef1ea,0x2fae84);
- if(d.id==='haitham'){m.X=null;m.wf=torW;m.tube([[0,1.395,-.012],[0,1.45,-.008],[0,1.495,0]],[[.128,.108],[.108,.1],[.076,.076]],16,0x138a86);m.tube([[-.03,1.43,.075],[-.045,1.36,.125],[-.055,1.26,.13]],[.038,.042,.012],8,0x0f726f)}
+ if(d.id==='haitham'&&!R.real){m.X=null;m.wf=torW;m.tube([[0,1.395,-.012],[0,1.45,-.008],[0,1.495,0]],[[.128,.108],[.108,.1],[.076,.076]],16,0x138a86);m.tube([[-.03,1.43,.075],[-.045,1.36,.125],[-.055,1.26,.13]],[.038,.042,.012],8,0x0f726f)}
  if(d.id==='layl'){m.X=null;m.wf=torW;m.tube([[0,1.375,-.015],[0,1.44,-.012],[0,1.5,-.006]],[[.178,.128],[.135,.115],[.088,.088]],16,0x3b2260)}
  if(d.id==='raad'){m.X=null;m.wf=torW;for(let i=0;i<17;i++){const a=(i-8)*.39,f=Math.cos(a);m.ell([Math.sin(a)*.122,1.432-Math.max(0,f)*.085,f>0?.035+f*.092:-.01+f*.075],[.0225,.0225,.0225],i%4?0xd8a640:0x8c1f4c,{seg:8,rings:6})}}
  if(d.id==='ghaith')for(const s of[1,-1]){const x=s*.185;on(s>0?4:7);m.tube([[x,1.1,0],[x,1.04,0],[x,.95,0],[x,.87,0]],[.066,.092,.098,.07],8,0x7fd6f5,{flat:true});for(let i=0;i<4;i++)m.spike([x+s*.06,1.08-i*.055,-.03+i*.015],[x+s*(.19-i*.014),1.17-i*.065,-.06],[0,0,0],.034,0xc9f3ff,5,1);on(s>0?5:8);m.ell([x,.815,.004],[.074,.078,.08],0x9be4fb,{seg:8,rings:6,flat:true})}
  // head
- m.X=HX;m.wf=null;m.b=[2,0,1];const hy=[1.478,1.492,1.515,1.55,1.6,1.655,1.71,1.755,1.785],hr=[.028,.052,.08,.104,.125,.132,.12,.085,.03],hz=[.034,.028,.02,.013,.008,.002,-.004,-.006,-.006];
+ m.X=HX;m.wf=null;m.b=[2,0,1];if(!R.real){const hy=[1.478,1.492,1.515,1.55,1.6,1.655,1.71,1.755,1.785],hr=[.028,.052,.08,.104,.125,.132,.12,.085,.03],hz=[.034,.028,.02,.013,.008,.002,-.004,-.006,-.006];
  m.uvf=p=>[.5+Math.atan2(p[0]/R.hk,p[2]/R.hk+.012)/2.86,((p[1]-1.46)/R.hk+1.46-1.47)/.28];m.tube(hy.map((y,i)=>[0,y,hz[i]]),hr.map((r,i)=>[r,r*1.03+(i<3?.008:0)]),20,S);m.uvf=null;
- for(const s of[1,-1])m.ell([s*.129,1.612,-.005],[.016,.032,.024],S,{seg:7,rings:5});
+ for(const s of[1,-1])m.ell([s*.129,1.612,-.005],[.016,.032,.024],S,{seg:7,rings:5});}
  const cap=(c,k=1,lo=.12)=>m.ell([0,1.665,-.014],[.15*k,.146*k,.158*k],c,{seg:18,rings:12,warp:q=>(q[2]>.12&&q[1]<.42)||(q[1]<-.28&&q[2]>-.3)?.72:1});
  const H=(a,e,r0,ln,c,r=.045,dr=0,fl=.6)=>{// spike around head: azimuth a, elevation e
   const D=[Math.sin(a)*Math.cos(e),Math.sin(e),Math.cos(a)*Math.cos(e)],p=V.add([0,1.665,-.014],V.mul(D,.118)),q=V.add(p,V.add(V.mul(D,ln),[0,dr,0]));m.spike(p,q,[0,ln*.12,0],r,c,6,fl)};
- if(d.id==='haitham'){const c=0x2a1d22,c2=0x3b2a2e;m.em=2;cap(c);
+ if(d.id==='haitham'){const c=0x2a1d22,c2=0x3b2a2e;if(!R.real){m.em=2;cap(c);
   for(let i=0;i<9;i++)H(Math.PI+(i-4)*.34,.3-Math.abs(i-4)*.04,0,.16+(i%2)*.05,i%2?c:c2,.056,.01);
   for(let i=0;i<7;i++){const a=Math.PI+(i-3)*.42;m.spike([Math.sin(a)*.05,1.79,Math.cos(a)*.05+.03],[Math.sin(a)*.17,1.885-Math.abs(i-3)*.028,Math.cos(a)*.17-.06],[0,.05,0],.062,i%2?c2:c,6,.6)}
   for(let i=0;i<4;i++){const x=(i-1.5)*.055;m.spike([x,1.77,.06],[x*2.1,1.93-Math.abs(x)*.4+(i%2)*.02,-.01],[0,.02,.02],.046,i%2?c:c2,6,.6)}
   for(let i=0;i<6;i++)H(Math.PI+(i-2.5)*.42,-.15,0,.1,c,.045,-.06);
   for(let i=0;i<5;i++){const x=(i-2)*.05;m.spike([x*.9,1.775,.07],[x*1.5+.02,1.672-Math.abs(i-2)*.012,.15-Math.abs(x)*.35],[0,.035,.05],.028,i%2?c2:c,6,.6)}
-  for(const s of[1,-1])m.spike([s*.12,1.7,.05],[s*.135,1.585,.055],[s*.02,0,0],.026,c,5);
+  for(const s of[1,-1])m.spike([s*.12,1.7,.05],[s*.135,1.585,.055],[s*.02,0,0],.026,c,5);}
   m.em=0;// falcon on shoulder
   m.X=null;m.b=[1,0,1];m.at(R.sx+.03,1.468,-.03,.25,.6,m=>{m.tube([[0,-.02,.02],[0,.05,.03],[0,.14,.01],[0,.2,.0],[0,.235,0]],[.035,.072,.068,.045,.02],9,p=>p[2]>.04?0xf3e6cf:0x8a5a34);m.ell([0,.245,.015],[.046,.044,.05],0x6b4227,{seg:9,rings:7});m.spike([0,.245,.055],[0,.222,.088],[0,.012,.01],.015,0xffc23a,5,1);for(const s of[1,-1]){m.ell([s*.034,.255,.045],[.011,.012,.01],0x160c08,{seg:6,rings:4});m.spike([s*.062,.17,0],[s*.04,-.1,-.085],[s*.05,0,-.03],.05,0x5c3820,6,.4);m.tube([[s*.025,-.02,.02],[s*.025,-.07,.03]],[.011,.009],5,0xffc23a)}m.spike([0,.02,-.04],[0,-.14,-.1],[0,0,-.02],.045,0x6b4227,6,.4)})}
  if(d.id==='jamra'){const c=0xd32a22,c2=0xee4a2c;m.em=2;cap(c);
@@ -100,7 +101,10 @@ function buildFighter(d){const R=rig(d),m=new MB(1.6),w=d.wd,S=d.skin;
   for(let i=0;i<6;i++){const x=(i-2.5)*.04;m.spike([x*.85,1.79,.06],[x*1.35,1.655-(i%2)*.006,.155-Math.abs(x)*.5],[0,.03,.045],.03,i%2?c2:c,6,.55)}
   for(const s of[1,-1]){m.spike([s*.122,1.72,.045],[s*.15,1.36,.075],[s*.035,0,.015],.032,tl,7,.6);m.ell([s*.1,1.79,-.06],[.055,.052,.055],c2,{seg:10,rings:8});m.tube([[s*.085,1.765,-.05],[s*.095,1.775,-.055]],[.045,.045],10,0xd9a441)}m.em=0;
   for(const s of[1,-1]){on(s>0?5:8,-s*.018,-.02,0);const cx=s*.185,P=[];for(let i=0;i<=22;i++){const a=i/22*TAU;P.push([cx,.82+Math.sin(a)*.17,.17-Math.cos(a)*.17])}m.tube(P,P.map(()=>[.007,.022]),6,0xdfe9ea,{ref:[1,0,0]});for(let i=0;i<4;i++){const a=i/4*TAU+.8;m.spike([cx,.82+Math.sin(a)*.17,.17-Math.cos(a)*.17],[cx,.82+Math.sin(a+.35)*.25,.17-Math.cos(a+.35)*.25],[0,0,0],.026,0x9fe8cf,4,.35)}}}
- return{mesh:m.build(),tex:faceTex(d)}}
+ const tex=faceTex(d);if(R.atl)tex.atl=atlTex(R.atl);return{mesh:m.build(),tex}}
+// albedo atlas of a real model; decoded async, ATLW counts the ones still loading
+function atlTex(src){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));const im=new Image();window.ATLW=(window.ATLW||0)+1;
+ im.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);window.ATLW--};im.src=src;return t}
 // ---------- effect meshes ----------
 const FXM={};
 {let m=new MB;m.ell([0,0,0],[1,1,1],[.22,.22,.22],{seg:26,rings:18});FXM.ball=m.build();

@@ -53,12 +53,12 @@ void main(){if(uMode==5){o=vec4(1.);return;}
  float d=distance(vW,uCam),fg=1.-exp(-pow(d*uFogD,2.));
  if(uNear>0.&&d<uNear&&mod(floor(gl_FragCoord.x)+floor(gl_FragCoord.y),2.)<1.)discard;
  if(uNear>0.&&d<uNear*.6)discard;
- if(uMode==1){o=vec4(mix(vC*.16+uCol,uFog,fg),uMask);return;}
+ if(uMode==1){if(vT.x>3.5||vT.x>1.5&&texture(uAtl,vec2(vT.x-2.,vT.y)).a<.5)discard;o=vec4(mix(vC*.16+uCol,uFog,fg),uMask);return;}
  if(uMode==4){o=vec4(uCol*uAl*(HD*.8),0.);return;}
  vec3 N=normalize(vN),Q=normalize(uCam-vW);
  if(uMode==2){float f=pow(1.-abs(dot(N,Q)),1.3);float s=fb(vW.xy*2.4+vec2(vW.z,-uT*5.));float k=clamp(f*1.2+s*.9-.25,0.,1.);o=vec4(mix(mix(uCol*1.25+.06,vec3(1.,.98,.92),vC.r),uCol,smoothstep(.25,.6,k))*uAl*HD*(1.-.35*smoothstep(.7,1.,k)),uAl*.55);return;}
  vec3 c=vC;if(uAlt.w>0.){float lm=dot(c,vec3(.3,.59,.11));c=mix(c,uAlt.rgb*(lm*1.5+.05),uAlt.w);}
- if(vT.x>1.5)c*=texture(uAtl,vec2(vT.x-2.,vT.y)).rgb;
+ if(vT.x>1.5){vec4 a=texture(uAtl,vec2(vT.x-(vT.x>3.5?4.:2.),vT.y));if(a.a<.5)discard;c*=a.rgb;}
  else if(vT.x>-.5&&vZ>0.){vec4 f=texture(uTex,vec2((clamp(vT.x,.01,.99)+uFace)/4.,vT.y));c=c*(1.-f.a)+f.rgb;}
  if(vT.x<-1.5&&vT.x>-2.5){o=vec4(mix(mix(c*1.1*HD,uFog,fg*.5),vec3(1.),uFlash),uMask);return;}
  if(uPaint>0.){float fs=1./(1.+max(0.,d-14.)*.05);vec2 q1=vec2(vW.x*.8+vW.z*.75,vW.y*1.25)*fs,q2=vec2(vW.x*2.3-vW.z*2.1+vW.y*.6,vW.y*4.6+vW.x*.5)*fs;float a1=fb(q1),a2=fb(q2+a1*1.6),a3=vn(q2*3.7);
