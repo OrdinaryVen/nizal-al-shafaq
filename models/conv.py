@@ -13,7 +13,7 @@ CFG={
    ('Bottoms',G_(0x16110e,0x6e5c4c)),('Shoes',G_(0x100b08,0x6a4a30)),('SKIN',MUL(.95,.8,.64)),('FaceMouth',MUL(.95,.8,.64))],1),
  'jamra':('Darkness_Shibu',[('HAIR',G_(0x2a0404,0xe8342a)),('EyeIris',G_(0x300804,0xff5a1c)),('Tops',G_(0x0e0b0d,0xe0402a)),('Shoes',G_(0x0c0a0a,0x6a2a20)),
    ('SKIN',MUL(1,.95,.9)),('FaceMouth',MUL(1,.95,.9))],1),
- 'ghaith':('Sakurada_Fumiriya',[('HAIR',G_(0x7a8690,0xf6f9fb)),('EyeIris',G_(0x0a2a40,0x62d8ff)),('Tops',G_(0x14223a,0xeef3f6)),('Accessory',G_(0x1a5a78,0xbff0ff)),
+ 'ghaith':('Sakurada_Fumiriya',[('HAIR',G_(0x7a8690,0xf6f9fb)),('EyeIris',G_(0x0a2a40,0x62d8ff)),('FaceBrow',G_(0x9aa6b0,0xf4f8fa)),('Tops',G_(0x14223a,0xeef3f6)),('Accessory',G_(0x1a5a78,0xbff0ff)),
    ('Bottoms',G_(0x0d1626,0x3e5e84)),('Shoes',G_(0x0a0e14,0x4a6a80)),('SKIN',MUL(.62,.44,.32)),('FaceMouth',MUL(.62,.44,.32))],1),
  'layl':('Sendagaya_Shino',[('HAIR',G_(0x3a3450,0xe9e6f2)),('EyeIris',G_(0x200838,0xb46cff)),('Tops',G_(0x100a18,0x7a5bb0)),('Accessory',G_(0x2a1040,0xb46cff)),
    ('Bottoms',G_(0x120c1c,0x4a3a66)),('Shoes',G_(0x0a080e,0x3b2260)),('SKIN',MUL(.97,.93,.9)),('FaceMouth',MUL(.97,.93,.9))],1),
@@ -136,7 +136,7 @@ for img,sz in sorted(used.items(),key=lambda x:-x[1]):
 # ---------- meshes ----------
 PRE={g.get('presetName'):g['binds'] for g in V['blendShapeMaster']['blendShapeGroups']}  # face states 1 hurt, 2 shout, 3 blink from presets
 FACES=[{b['index']:w*b['weight']/100 for k,w in st.items() for b in PRE[k]} for st in({'sorrow':.8,'a':.4},{'angry':1,'a':1},{'blink':1})]  # only the face mesh has morph targets
-P_,N_,C_,B_,U_,F_,MO,HS=[],[],[],[],[],[],[],[];nv=0
+P_,N_,C_,B_,U_,F_,MO,HS,SKR=[],[],[],[],[],[],[],[],[];nv=0
 for ni in ORDER:
     n=N[ni]
     if 'mesh' not in n:continue
@@ -164,6 +164,7 @@ for ni in ORDER:
         if 'HAIR' in mt['name']:  # hair is decimated as one mesh below
             g=np.zeros((len(u),18));g[np.arange(len(u)),ga[u]]+=w[u];g[np.arange(len(u)),gb[u]]+=1-w[u]
             HS.append((p[u],U,g,remap[idx].reshape(-1,3)-nv));continue
+        if 'Face_00_SKIN' in mt['name']:SKR.append((nv,len(u)))  # skull, for fitting code-built head parts
         P_.append(p[u]);N_.append(q[u]);C_.append(np.tile(mt['col'],(len(u),1)));B_.append(np.stack([ga[u],gb[u],np.round(w[u]*255),np.full(len(u),1 if mt['noout'] else 0)],1));U_.append(U)
         F_.append(remap[idx])  # FL is a 180 deg turn, winding unchanged
         nv+=len(u)
@@ -203,11 +204,13 @@ ml=MO[0][0];mn=MO[-1][0]+len(MO[-1][1][0])-ml;MD=np.zeros((3,mn,3))
 for o,dl in MO:
     for k in range(3):MD[k,o-ml:o-ml+len(dl[k])]=dl[k]*S
 assert all(o>=ml for o,_ in MO) and np.abs(MD).max()<.05,(ml,mn,np.abs(MD).max())  # morphs are small, contiguous face range
-R=dict(real=1,ml=int(ml),mn=int(mn),md=e(np.round(MD*12000),'<i2'),nv=int(nv),p=e(np.round(P*12000),'<i2'),n=e(np.round(Nn*127),'i1'),c=e(np.round(np.clip(C,0,1)*255),'u1'),
+box=lambda Q:[round(float(v),4) for v in [*(Q.min(0)+Q.max(0))/2,*(Q.max(0)-Q.min(0))/2]]
+HSK=box(P[np.concatenate([np.arange(o,o+n) for o,n in SKR])]);HAL=box(P[(B[:,0]==2)&(B[:,2]>=128)])  # centre, half size: skull and whole head incl. hair
+R=dict(real=1,hs=HSK,ha=HAL,ml=int(ml),mn=int(mn),md=e(np.round(MD*12000),'<i2'),nv=int(nv),p=e(np.round(P*12000),'<i2'),n=e(np.round(Nn*127),'i1'),c=e(np.round(np.clip(C,0,1)*255),'u1'),
        b=e(B,'u1'),u=e(np.round(U*65535),'<u2'),f=e(F,'<u2'),J=[[round(float(x),4) for x in j] for j in JT],sx=round(float(JT[3][0]),4),hk=1,
        atl='data:image/webp;base64,'+base64.b64encode(bio.getvalue()).decode())
 bp=os.path.join(ROOT,'bodies.js');s=open(bp,encoding='utf8').read();h,b=s.split('window.BODIES=',1)
 BD=json.loads(b.strip().rstrip(';'));BD[FID]=R
 open(bp,'w',encoding='utf8',newline='\n').write(h+'window.BODIES='+json.dumps(BD,separators=(',',':'))+';\n')
 ATL.save(os.path.join(ROOT,'tmp',FID+'_atlas.png'))
-print(FID,'verts',nv,'tris',len(F)//3,'atlas kB',len(bio.getvalue())//1024,'scale',round(S,3),'height',round(float(P[:,1].max()),3),'joints',[list(map(lambda v:round(float(v),3),j)) for j in JT[:4]])
+print(FID,'verts',nv,'tris',len(F)//3,'atlas kB',len(bio.getvalue())//1024,'scale',round(S,3),'height',round(float(P[:,1].max()),3),'head',HSK,HAL,'joints',[list(map(lambda v:round(float(v),3),j)) for j in JT[:4]])
