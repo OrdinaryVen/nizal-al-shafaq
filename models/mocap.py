@@ -87,7 +87,12 @@ def events(name,fps=120):
         print(e,[(round(i/fps,2),round(float(r[i]),1)) for i in pk][:12])
 # pose name -> (clip, impact time s, strike limb, mirror, windup: pick least reach in this many s before impact, else 0)
 PICK={'idle':('14_01',3.4,'wrR',False,0),'idleB':('14_01',13.99,'wrR',False,.3),'jabR':('144_20',3.71,'wrR',False,0),
-      'kickR':('144_05',6.8,'anR',False,0),'upper':('14_01',23.82,'wrR',False,0)}
+      'kickR':('144_05',6.8,'anR',False,0),'upper':('14_01',23.82,'wrR',False,0),
+      'wJabR':('144_20',3.71,'wrR',False,.35),'wKickR':('144_05',6.46,'anR',False,0),'wUp':('14_01',23.82,'wrR',False,.3),
+      'wHam':('79_01',.89,'wrR',False,0),'hammer':('79_01',1.05,'wrR',False,0),
+      'airK':('90_05',2.42,'anL',True,0),'thr0':('113_24',2.93,'wrR',False,.5),'thr1':('113_24',2.93,'wrR',False,0),
+      'slR0':('2_07',10.68,'wrR',False,0),'slR1':('2_07',10.88,'wrR',False,0),'slD0':('2_07',7.06,'wrR',False,0),'slD1':('2_07',7.26,'wrR',False,0),
+      'slU0':('2_08',9.45,'wrR',False,0),'slU1':('2_08',9.85,'wrR',False,0)}
 EXAG=1.25;EXN=('idle','idleB','jabR')  # stances pushed further for an anime read; not kicks: euler scaling near 90 deg flips limbs
 def mirror(a):  # same as mir() in 3_game.js
     o=a.copy()
