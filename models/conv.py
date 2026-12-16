@@ -6,8 +6,23 @@ import sys,os,json,struct,base64,io,math
 import numpy as np
 from PIL import Image
 ROOT=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# per fighter: CC0 base (models/src, see ASSETS.md), restyle as (material name part, ('grad', dark, light) | ('mul', rgb)), unused width (the game's sc sets size)
+G_=lambda a,b:('grad',a,b);MUL=lambda *k:('mul',k)
+CFG={
+ 'haitham':('Sakurada_Fumiriya',[('HAIR',G_(0x120c0e,0x6e4c52)),('EyeIris',G_(0x2a1204,0xd8923e)),('Tops',G_(0x0a3836,0xf1e6cd)),('Accessory',G_(0x5a3000,0xffc040)),
+   ('Bottoms',G_(0x16110e,0x6e5c4c)),('Shoes',G_(0x100b08,0x6a4a30)),('SKIN',MUL(.95,.8,.64)),('FaceMouth',MUL(.95,.8,.64))],1),
+ 'jamra':('Darkness_Shibu',[('HAIR',G_(0x2a0404,0xe8342a)),('EyeIris',G_(0x300804,0xff5a1c)),('Tops',G_(0x0e0b0d,0xe0402a)),('Shoes',G_(0x0c0a0a,0x6a2a20)),
+   ('SKIN',MUL(1,.95,.9)),('FaceMouth',MUL(1,.95,.9))],1),
+ 'ghaith':('Sakurada_Fumiriya',[('HAIR',G_(0x7a8690,0xf6f9fb)),('EyeIris',G_(0x0a2a40,0x62d8ff)),('Tops',G_(0x14223a,0xeef3f6)),('Accessory',G_(0x1a5a78,0xbff0ff)),
+   ('Bottoms',G_(0x0d1626,0x3e5e84)),('Shoes',G_(0x0a0e14,0x4a6a80)),('SKIN',MUL(.62,.44,.32)),('FaceMouth',MUL(.62,.44,.32))],1),
+ 'layl':('Sendagaya_Shino',[('HAIR',G_(0x3a3450,0xe9e6f2)),('EyeIris',G_(0x200838,0xb46cff)),('Tops',G_(0x100a18,0x7a5bb0)),('Accessory',G_(0x2a1040,0xb46cff)),
+   ('Bottoms',G_(0x120c1c,0x4a3a66)),('Shoes',G_(0x0a080e,0x3b2260)),('SKIN',MUL(.97,.93,.9)),('FaceMouth',MUL(.97,.93,.9))],1),
+ 'raad':('HairSample_Male',[('HAIR',G_(0x0a0a14,0x4a4a6a)),('EyeIris',G_(0x300818,0xff4f9a)),('Tops',G_(0x1a1020,0xff6aa8)),('Bottoms',G_(0xc8c0b0,0xffffff)),
+   ('Shoes',G_(0x100c0c,0x6a4a40)),('SKIN',MUL(.82,.6,.43)),('FaceMouth',MUL(.82,.6,.43))],1),
+ 'reem':('HairSample_Female',[('HAIR',G_(0x0c2622,0x5ee0b0)),('EyeIris',G_(0x04281c,0x4dffb0)),('Tops',G_(0x1a6a50,0xf2f6f0)),('Shoes',G_(0x2a6a58,0xeef1ea)),
+   ('SKIN',MUL(1,.92,.84)),('FaceMouth',MUL(1,.92,.84))],1)}
 FID=sys.argv[1] if len(sys.argv)>1 else 'haitham'
-SRC=sys.argv[2] if len(sys.argv)>2 else os.path.join(ROOT,'models','src','Sakurada_Fumiriya.vrm')
+BASE,STYLE,WD=CFG[FID];SRC=os.path.join(ROOT,'models','src',BASE+'.vrm')
 ATH,APH=math.radians(46),math.radians(8)
 NECK_Y=1.46  # game head bone (neck base)
 
@@ -96,8 +111,6 @@ MP={m['name']:m for m in V['materialProperties']}
 SKIP=('EyeExtra',)  # sparkle overlay, needs blending the game does not have
 NOOUT=('_FACE','_EYE')  # face layers: no outline shell
 # restyle as Haitham: (name part, lum->colour gradient dark,light) or ('mul', rgb); hair textures are grey so the gradient sets their colour
-STYLE=[('HAIR',('grad',0x120c0e,0x6e4c52)),('EyeIris',('grad',0x2a1204,0xd8923e)),('Tops',('grad',0x0a3836,0xf1e6cd)),('Accessory',('grad',0x5a3000,0xffc040)),
-       ('Bottoms',('grad',0x16110e,0x6e5c4c)),('Shoes',('grad',0x100b08,0x6a4a30)),('SKIN',('mul',(.95,.8,.64))),('FaceMouth',('mul',(.95,.8,.64)))]
 hexc=lambda h:np.array([(h>>16)&255,(h>>8)&255,h&255],float)
 def restyle(name,im):
     st=next((v for k,v in STYLE if k in name),None)
@@ -121,7 +134,8 @@ for img,sz in sorted(used.items(),key=lambda x:-x[1]):
     ATL.paste(restyle(NAME[img],image(img).resize((sz,sz),Image.LANCZOS)),(x,y));RECT[img]=(x,y,sz)
 
 # ---------- meshes ----------
-FACES=[{1:.8,23:.4},{2:1.,23:1.},{10:1.}]
+PRE={g.get('presetName'):g['binds'] for g in V['blendShapeMaster']['blendShapeGroups']}  # face states 1 hurt, 2 shout, 3 blink from presets
+FACES=[{b['index']:w*b['weight']/100 for k,w in st.items() for b in PRE[k]} for st in({'sorrow':.8,'a':.4},{'angry':1,'a':1},{'blink':1})]  # only the face mesh has morph targets
 P_,N_,C_,B_,U_,F_,MO,HS=[],[],[],[],[],[],[],[];nv=0
 for ni in ORDER:
     n=N[ni]
@@ -154,7 +168,8 @@ for ni in ORDER:
         F_.append(remap[idx])  # FL is a 180 deg turn, winding unchanged
         nv+=len(u)
 # ---------- hair: Blender decimate (keeps UVs and weights) ----------
-HAIRK=.4;BL=r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
+HAIRK=float(np.clip((25000-sum(len(f) for f in F_)/3)/sum(len(h[3]) for h in HS),.25,1));print('hair keep',round(HAIRK,2));  # whole fighter ~25k tris
+BL=r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
 o=0;hp,hu,hg,hf=[],[],[],[]
 for p_,U_h,g,f in HS:hp.append(p_);hu.append(U_h);hg.append(g);hf.append(f+o);o+=len(p_)
 tmpd=os.path.join(ROOT,'tmp');os.makedirs(tmpd,exist_ok=True);hi,ho=os.path.join(tmpd,'hair_in.npz'),os.path.join(tmpd,'hair_out.npz')
