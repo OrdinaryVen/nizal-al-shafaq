@@ -182,7 +182,7 @@ class MB{
  spike(a,b,bend,r,col,seg=6,fl=.6){const m=V.add(V.mix(a,b,.5),bend),P=[],R=[];for(let i=0;i<=5;i++){const t=i/5,p=V.add(V.add(V.mul(a,(1-t)*(1-t)),V.mul(m,2*t*(1-t))),V.mul(b,t*t));P.push(p);const k=r*(1-Math.pow(t,1.7))*(.82+.5*t*(1-t)*2)+.0015;R.push([k,k*fl])}return this.tube(P,R,seg,col)}
  build(){const a=gl.createVertexArray();gl.bindVertexArray(a);const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(this.v),gl.STATIC_DRAW);
   let o=0;[3,3,3,3,2].forEach((s,i)=>{gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,s,gl.FLOAT,false,56,o);o+=s*4});
-  const e=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(this.i),gl.STATIC_DRAW);gl.bindVertexArray(null);return{a,c:this.i.length}}
+  const e=gl.createBuffer();gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,e);gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(this.i),gl.STATIC_DRAW);gl.bindVertexArray(null);return{a,c:this.i.length,b}}
 }
 // ---------- particles ----------
 const PMAX=2400,parts=[];const pbuf=new Float32Array(PMAX*12);

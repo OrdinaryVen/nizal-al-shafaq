@@ -101,7 +101,11 @@ function buildFighter(d){const R=rig(d),m=new MB(1.6),w=d.wd,S=d.skin;
   for(let i=0;i<6;i++){const x=(i-2.5)*.04;m.spike([x*.85,1.79,.06],[x*1.35,1.655-(i%2)*.006,.155-Math.abs(x)*.5],[0,.03,.045],.03,i%2?c2:c,6,.55)}
   for(const s of[1,-1]){m.spike([s*.122,1.72,.045],[s*.15,1.36,.075],[s*.035,0,.015],.032,tl,7,.6);m.ell([s*.1,1.79,-.06],[.055,.052,.055],c2,{seg:10,rings:8});m.tube([[s*.085,1.765,-.05],[s*.095,1.775,-.055]],[.045,.045],10,0xd9a441)}m.em=0;
   for(const s of[1,-1]){on(s>0?5:8,-s*.018,-.02,0);const cx=s*.185,P=[];for(let i=0;i<=22;i++){const a=i/22*TAU;P.push([cx,.82+Math.sin(a)*.17,.17-Math.cos(a)*.17])}m.tube(P,P.map(()=>[.007,.022]),6,0xdfe9ea,{ref:[1,0,0]});for(let i=0;i<4;i++){const a=i/4*TAU+.8;m.spike([cx,.82+Math.sin(a)*.17,.17-Math.cos(a)*.17],[cx,.82+Math.sin(a+.35)*.25,.17-Math.cos(a+.35)*.25],[0,0,0],.026,0x9fe8cf,4,.35)}}}
- const tex=faceTex(d);if(R.atl)tex.atl=atlTex(R.atl);return{mesh:m.build(),tex}}
+ const tex=faceTex(d),mesh=m.build();if(R.atl)tex.atl=atlTex(R.atl);
+ if(R.md){const n=R.mn,v=new Float32Array(m.v.slice(R.ml*14,(R.ml+n)*14)),b=new Float32Array(n*3);for(let i=0;i<n;i++)b.set(v.subarray(i*14,i*14+3),i*3);mesh.mor={lo:R.ml,n,v,b,D:b64(R.md,Int16Array),cur:0}}
+ return{mesh,tex}}
+// real models: face states 1-3 are baked vertex offsets, written into the face's vertex range when the state changes
+function morph(m,s){const q=m.mor;if(!q||q.cur===s)return;q.cur=s;for(let i=0;i<q.n;i++)for(let k=0;k<3;k++)q.v[i*14+k]=q.b[i*3+k]+(s?q.D[((s-1)*q.n+i)*3+k]/12000:0);gl.bindBuffer(gl.ARRAY_BUFFER,m.b);gl.bufferSubData(gl.ARRAY_BUFFER,q.lo*56,q.v)}
 // albedo atlas of a real model; decoded async, ATLW counts the ones still loading
 function atlTex(src){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([255,255,255,255]));const im=new Image();window.ATLW=(window.ATLW||0)+1;
  im.onload=()=>{gl.bindTexture(gl.TEXTURE_2D,t);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,false);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im);gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);window.ATLW--};im.src=src;return t}

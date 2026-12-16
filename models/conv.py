@@ -121,7 +121,8 @@ for img,sz in sorted(used.items(),key=lambda x:-x[1]):
     ATL.paste(restyle(NAME[img],image(img).resize((sz,sz),Image.LANCZOS)),(x,y));RECT[img]=(x,y,sz)
 
 # ---------- meshes ----------
-P_,N_,C_,B_,U_,F_=[],[],[],[],[],[];nv=0
+FACES=[{1:.8,23:.4},{2:1.,23:1.},{10:1.}]
+P_,N_,C_,B_,U_,F_,MO,HS=[],[],[],[],[],[],[],[];nv=0
 for ni in ORDER:
     n=N[ni]
     if 'mesh' not in n:continue
@@ -139,13 +140,28 @@ for ni in ORDER:
             g=np.zeros((len(pos),18))
             for k in range(4):np.add.at(g,(np.arange(len(pos)),GJ[jo[:,k]]),we[:,k])
             o=np.argsort(-g,1);ga,gb=o[:,0],o[:,1];wa=g[np.arange(len(g)),ga];wb=g[np.arange(len(g)),gb];w=wa/np.maximum(wa+wb,1e-9)
-            cache[key]=(p@FL,q@FL,uv,ga,gb,w)
-        p,q,uv,ga,gb,w=cache[key];idx=acc(pr['indices']).astype(int)[:,0];u=np.unique(idx);remap=np.full(len(p),-1);remap[u]=np.arange(len(u))+nv
+            cache[key]=(p@FL,q@FL,uv,ga,gb,w,M[:,:3,:3])
+        p,q,uv,ga,gb,w,ML=cache[key];idx=acc(pr['indices']).astype(int)[:,0];u=np.unique(idx);remap=np.full(len(p),-1);remap[u]=np.arange(len(u))+nv
         x,y,s=RECT[mt['img']];pad=2/A;tu=np.clip(uv[u],0,1)
         U=np.stack([(x/A+pad)+tu[:,0]*(s/A-2*pad),(y/A+pad)+tu[:,1]*(s/A-2*pad)],1)
+        if pr.get('targets'):  # face expressions -> game face states 1 hurt, 2 shout, 3 blink (morph indices from the VRM blendShapeMaster)
+            dl=[sum(wt*acc(pr['targets'][k]['POSITION'])[u] for k,wt in st.items()) for st in FACES]
+            MO.append((nv,[np.einsum('vij,vj->vi',ML[u],x)@FL for x in dl]))
+        if 'HAIR' in mt['name']:  # hair is decimated as one mesh below
+            g=np.zeros((len(u),18));g[np.arange(len(u)),ga[u]]+=w[u];g[np.arange(len(u)),gb[u]]+=1-w[u]
+            HS.append((p[u],U,g,remap[idx].reshape(-1,3)-nv));continue
         P_.append(p[u]);N_.append(q[u]);C_.append(np.tile(mt['col'],(len(u),1)));B_.append(np.stack([ga[u],gb[u],np.round(w[u]*255),np.full(len(u),1 if mt['noout'] else 0)],1));U_.append(U)
         F_.append(remap[idx])  # FL is a 180 deg turn, winding unchanged
         nv+=len(u)
+# ---------- hair: Blender decimate (keeps UVs and weights) ----------
+HAIRK=.4;BL=r'C:\Program Files\Blender Foundation\Blender 5.2\blender.exe'
+o=0;hp,hu,hg,hf=[],[],[],[]
+for p_,U_h,g,f in HS:hp.append(p_);hu.append(U_h);hg.append(g);hf.append(f+o);o+=len(p_)
+tmpd=os.path.join(ROOT,'tmp');os.makedirs(tmpd,exist_ok=True);hi,ho=os.path.join(tmpd,'hair_in.npz'),os.path.join(tmpd,'hair_out.npz')
+np.savez(hi,p=np.concatenate(hp),uv=np.concatenate(hu),g=np.concatenate(hg),f=np.concatenate(hf))
+import subprocess;subprocess.run([BL,'-b','--factory-startup','-P',os.path.join(ROOT,'models','decim.py'),'--',hi,ho,str(HAIRK)],check=True,capture_output=True)
+H=np.load(ho);g=H['g'];o=np.argsort(-g,1);ga,gb=o[:,0],o[:,1];wa=g[np.arange(len(g)),ga];wb=g[np.arange(len(g)),gb];w=wa/np.maximum(wa+wb,1e-9)
+P_.append(H['p']);N_.append(H['n']/np.linalg.norm(H['n'],axis=1,keepdims=True));C_.append(np.ones((len(g),3)));B_.append(np.stack([ga,gb,np.round(w*255),np.zeros(len(g))],1));U_.append(H['uv']);F_.append(H['f'].ravel()+nv);nv+=len(g)
 P=np.concatenate(P_);Nn=np.concatenate(N_);C=np.concatenate(C_);B=np.concatenate(B_);U=np.concatenate(U_);F=np.concatenate(F_)
 # scale so the neck sits at the game's head bone, feet on y=0
 nk=FL@posed('neck');S=NECK_Y/(nk[1]-P[:,1].min());P=(P-[0,P[:,1].min(),0])*S
@@ -168,7 +184,11 @@ assert P[:,2].mean()>-0.2 and JT[3][0]>0 and F.max()<nv<65536,(nv,)
 # ---------- write ----------
 e=lambda a,t:base64.b64encode(np.ascontiguousarray(a).astype(t).tobytes()).decode()
 bio=io.BytesIO();ATL.save(bio,'WEBP',quality=90,method=6)
-R=dict(real=1,nv=int(nv),p=e(np.round(P*12000),'<i2'),n=e(np.round(Nn*127),'i1'),c=e(np.round(np.clip(C,0,1)*255),'u1'),
+ml=MO[0][0];mn=MO[-1][0]+len(MO[-1][1][0])-ml;MD=np.zeros((3,mn,3))
+for o,dl in MO:
+    for k in range(3):MD[k,o-ml:o-ml+len(dl[k])]=dl[k]*S
+assert all(o>=ml for o,_ in MO) and np.abs(MD).max()<.05,(ml,mn,np.abs(MD).max())  # morphs are small, contiguous face range
+R=dict(real=1,ml=int(ml),mn=int(mn),md=e(np.round(MD*12000),'<i2'),nv=int(nv),p=e(np.round(P*12000),'<i2'),n=e(np.round(Nn*127),'i1'),c=e(np.round(np.clip(C,0,1)*255),'u1'),
        b=e(B,'u1'),u=e(np.round(U*65535),'<u2'),f=e(F,'<u2'),J=[[round(float(x),4) for x in j] for j in JT],sx=round(float(JT[3][0]),4),hk=1,
        atl='data:image/webp;base64,'+base64.b64encode(bio.getvalue()).decode())
 bp=os.path.join(ROOT,'bodies.js');s=open(bp,encoding='utf8').read();h,b=s.split('window.BODIES=',1)
