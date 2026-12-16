@@ -74,6 +74,8 @@ def pose(j,Ry):
         W,t=limb(j[hp],j[kn],j[an],-W0[:,2],True);v=loc(W0,W);a[i:i+3]=v if s=='L' else [v[0],-v[1],-v[2]];a[k]=t
     return a
 def heading(js,limbs):  # strike direction: horizontal reach of the given end effectors from the chest, at their peak (js: the frames around the pick)
+    if limbs==['body']:  # face where the hips face, at the middle frame
+        j=js[len(js)//2];v=np.cross(j['hipL']-j['hipR'],[0,1,0]);return rot('y',-math.atan2(v[0],v[2]))
     best=None
     for j in js:
         for e in limbs:
@@ -92,7 +94,9 @@ PICK={'idle':('14_01',3.4,'wrR',False,0),'idleB':('14_01',13.99,'wrR',False,.3),
       'wHam':('79_01',.89,'wrR',False,0),'hammer':('79_01',1.05,'wrR',False,0),
       'airK':('90_05',2.42,'anL',True,0),'thr0':('113_24',2.93,'wrR',False,.5),'thr1':('113_24',2.93,'wrR',False,0),
       'slR0':('2_07',10.68,'wrR',False,0),'slR1':('2_07',10.88,'wrR',False,0),'slD0':('2_07',7.06,'wrR',False,0),'slD1':('2_07',7.26,'wrR',False,0),
-      'slU0':('2_08',9.45,'wrR',False,0),'slU1':('2_08',9.85,'wrR',False,0)}
+      'slU0':('2_08',9.45,'wrR',False,0),'slU1':('2_08',9.85,'wrR',False,0),
+      'down':('140_08',56/120,'anR',False,0),'up':('140_08',600/120,'body',False,0),
+      'hitA':('104_13',309/120,'body',False,0),'hitC':('104_13',171/120,'body',False,0),'gbrk':('104_13',446/120,'body',False,0)}
 EXAG=1.25;EXN=('idle','idleB','jabR')  # stances pushed further for an anime read; not kicks: euler scaling near 90 deg flips limbs
 def mirror(a):  # same as mir() in 3_game.js
     o=a.copy()
@@ -103,7 +107,7 @@ def export():
     cache={};out={}
     for name,(c,t,lim,mi,wu) in PICK.items():
         if c not in cache:cache[c]=[J(P) for P in clip(c)]
-        js=cache[c];i=int(t*120);Ry=heading(js[max(0,i-240):i+240],[lim])
+        js=cache[c];i=int(round(t*120));Ry=heading(js[i:i+1] if lim=='body' else js[max(0,i-240):i+240],[lim])
         if wu:i=min(range(i-int(wu*120),i-6),key=lambda k:(Ry@(js[k][lim]-js[k]['neck']))[2])
         a=pose(js[i],Ry);
         if name in EXN:a[3:12]*=EXAG;a[20:30]*=EXAG
