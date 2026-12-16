@@ -550,7 +550,7 @@ const PO={
  wJabR:ps({r:[2,-35,0],s:[2,-22,0],n:[0,48,0],la:[-60,0,10],le:-80,ra:[35,0,18],re:-118,ll:[-34,0,6],lk:40,rl:[18,0,6],rk:30}),
  jabR:ps({r:[14,18,5],s:[-7,2,4],n:[-3,0,13],la:[-33,-66,40],ra:[-80,-2,37],ll:[-60,-3,1],rl:[21,3,12],le:-131,re:-36,lk:52,rk:0}), // mocap
  wKickR:ps({r:[0,-40,0],s:[4,-10,0],n:[0,40,0],la:[-40,0,30],le:-70,ra:[-10,0,40],re:-80,ll:[-20,0,4],lk:34,rl:[30,0,10],rk:80}),
- kickR:ps({r:[-14,72,-16],s:[-6,-14,-6],n:[2,-46,12],la:[-34,0,52],le:-80,ra:[34,0,52],re:-26,ll:[6,-30,2],lk:16,rl:[-88,58,6],rk:4,rf:30}),
+ kickR:ps({r:[-8,38,-15],s:[12,-8,13],n:[12,0,16],la:[-22,-42,28],ra:[-37,20,37],ll:[-3,-4,5],rl:[-45,-147,177],le:-128,re:-125,lk:34,rk:80}), // mocap
  wElb:ps({r:[6,-60,0],s:[6,-24,0],n:[0,70,0],la:[-40,0,10],le:-90,ra:[10,0,60],re:-130,ll:[-40,20,4],lk:50,rl:[20,0,8],rk:40}),
  elbow:ps({r:[16,58,0],s:[12,30,0],n:[-8,-78,0],la:[20,0,30],le:-70,ra:[-78,52,26],re:-138,ll:[34,0,6],lk:12,rl:[-60,-50,4],rk:58}),
  wThr:ps({r:[-4,-30,0],s:[-8,-30,0],n:[4,54,0],la:[24,0,30],le:-120,ra:[40,0,24],re:-120,ll:[-50,20,6],lk:74,rl:[6,0,8],rk:60}),
@@ -558,7 +558,7 @@ const PO={
  wHam:ps({r:[-16,0,0],s:[-22,0,0],n:[16,0,0],la:[-172,-10,12],le:-40,ra:[-172,-10,12],re:-40,ll:[-20,0,10],lk:40,rl:[14,0,10],rk:30}),
  hammer:ps({r:[34,0,0],s:[40,0,0],n:[-50,0,0],la:[-56,-12,4],le:-6,ra:[-56,-12,4],re:-6,ll:[-70,0,14],lk:84,rl:[10,0,12],rk:56}),
  wUp:ps({r:[26,-40,0],s:[22,-20,0],n:[-34,56,0],la:[-30,0,20],le:-90,ra:[26,0,10],re:-70,ll:[-70,20,8],lk:100,rl:[-10,0,10],rk:78}),
- upper:ps({r:[-14,40,0],s:[-18,24,0],n:[-30,-44,0],la:[30,0,24],le:-60,ra:[-166,30,0],re:-12,ll:[10,0,6],lk:10,rl:[-40,0,6],rk:70}),
+ upper:ps({r:[11,71,-5],s:[2,16,-7],n:[-10,0,0],la:[-39,-7,13],ra:[-66,-67,109],ll:[-35,-26,31],rl:[-11,18,5],le:-130,re:-54,lk:40,rk:43}), // mocap
  spinK:ps({r:[-6,78,-34],s:[0,-20,-12],n:[0,-50,26],la:[-10,0,86],le:-30,ra:[30,0,70],re:-24,ll:[4,-40,0],lk:12,rl:[-82,64,20],rk:2,rf:34}),
  airK:ps({r:[-30,60,-20],s:[-6,-14,0],n:[10,-40,10],la:[-20,0,70],le:-40,ra:[40,0,60],re:-20,ll:[-30,0,6],lk:84,rl:[-92,50,6],rk:2,rf:34}),
  dive:ps({r:[-34,20,0],s:[14,0,0],n:[18,-16,0],la:[20,0,70],le:-40,ra:[30,0,80],re:-30,ll:[-70,0,4],lk:110,rl:[-58,0,2],rk:4,rf:20}),
@@ -702,7 +702,7 @@ class Fi{
     if(this.canAw()&&this.chg>.9){this.awaken();return}if(this.ck>=100)G.ev('full',this)}
    else if(this.wG){if(s!=='guard')this.set('guard',[[0,'guard',36]]);this.yaw+=angd(this.yaw,this.angTo())*Math.min(1,dt*14);if(mm>.3){this.v[0]=this.mx*1.8;this.v[2]=this.mz*1.8}}
    else{if(s!=='idle')this.set('idle');
-    if(mm>.15){const sp=this.d.sp*hot*Math.min(1,mm),a=Math.atan2(this.mx,this.mz);this.ln=lerp(this.ln,clamp(angd(this.yaw,a)*-.9,-.5,.5),dt*12);this.run=.12;this.v[0]=lerp(this.v[0],this.mx/mm*sp,Math.min(1,dt*18));this.v[2]=lerp(this.v[2],this.mz/mm*sp,Math.min(1,dt*18));this.yaw+=angd(this.yaw,a)*Math.min(1,dt*18);fr=0;const q=this.ph;this.ph+=dt*sp*1.5;if(Math.floor(q/Math.PI)!==Math.floor(this.ph/Math.PI)){pt([this.p[0],.08,this.p[2]],{t:T.smoke,s:.1,g:.5,l:.3,c:DUST(),a:.6,v:[0,.5,0]});ripple(this.p,.5);if(!this.ai)SFX.step()}}
+    if(mm>.15){const sp=this.d.sp*hot*Math.min(1,mm),a=Math.atan2(this.mx,this.mz),o=this.angTo(),r=angd(o,a);this.str=this.dist()<8&&Math.abs(r)>1.1?r:0;this.ln=lerp(this.ln,this.str?-Math.sin(r)*.12:clamp(angd(this.yaw,a)*-.9,-.5,.5),dt*12);this.run=.12;this.v[0]=lerp(this.v[0],this.mx/mm*sp,Math.min(1,dt*18));this.v[2]=lerp(this.v[2],this.mz/mm*sp,Math.min(1,dt*18));this.yaw+=angd(this.yaw,this.str?o:a)*Math.min(1,dt*18);fr=0;const q=this.ph;this.ph+=dt*sp*1.5;if(Math.floor(q/Math.PI)!==Math.floor(this.ph/Math.PI)){pt([this.p[0],.08,this.p[2]],{t:T.smoke,s:.1,g:.5,l:.3,c:DUST(),a:.6,v:[0,.5,0]});ripple(this.p,.5);if(!this.ai)SFX.step()}}
     else{if(this.run>0){this.run=0;if(Math.hypot(this.v[0],this.v[2])>6){this.skid=.17;dust(this.p,4)}}this.skid-=dt;if(this.skid>0)fr=13;else this.yaw+=angd(this.yaw,this.angTo())*Math.min(1,dt*13)}this.lnd-=dt}}
   else if(s==='air'){if(mm>.15){const sp=this.d.sp*.9;this.v[0]=lerp(this.v[0],this.mx*sp,dt*4);this.v[2]=lerp(this.v[2],this.mz*sp,dt*4)}fr=.5;this.yaw+=angd(this.yaw,mm>.3?Math.atan2(this.mx,this.mz):this.angTo())*Math.min(1,dt*8)}
   else if(s==='atk'){const m=this.mv,dv=m===MV.dive,air=!this.gnd||dv,d=this.dist(),H=m.hs||[m.h];fr=12;this.lift=m.hop&&!air?m.hop*Math.sin(Math.PI*clamp(this.t/(m.hl||m.d*.85),0,1)):0;if(m.end)this.face=2;
@@ -744,8 +744,8 @@ class Fi{
  // ---- animation + FK ----
  tgt(){const id=IDLE[this.d.id];if(this.seq){let k=this.seq[0];for(const q of this.seq)if(this.t>=q[0])k=q;return[PO[k[1]],k[2]]}
   const s=this.st;if(s==='air')return[this.v[1]>0?PO.jump:PO.fall,14];
-  if(s==='idle'){const sp=Math.hypot(this.v[0],this.v[2]);this.lift=0;if(this.lnd>0)return[PO.land,34];if(this.skid>0)return[PO.skid,30];if(sp>1.5&&Math.hypot(this.mx,this.mz)>.15){const a=TMP,p=this.ph,big=this.d.id==='ghaith',L=(q,i,K)=>{const s=Math.sin(q),c=Math.cos(q);a[i]=(-32-60*s)*D2;a[i+2]=3*D2;a[K]=(14+98*Math.max(0,c)+16*Math.max(0,-s)*Math.max(0,-c))*D2;a[K+1]=(s<0?22*-s:-8*s)*D2};a.fill(0);a[3]=(big?8:13)*D2;a[5]=this.ln;a[6]=(big?18:36)*D2;a[9]=(big?-20:-44)*D2;a[4]=-9*Math.sin(p)*D2;L(p,20,23);L(p+Math.PI,25,28);
-     if(big){a[12]=44*Math.sin(p)*D2;a[16]=-44*Math.sin(p)*D2;a[14]=a[18]=16*D2;a[15]=a[19]=-88*D2;a[7]=-14*Math.sin(p)*D2}else{a[12]=(40+5*Math.sin(p*2))*D2;a[16]=(40-5*Math.sin(p*2))*D2;a[14]=a[18]=11*D2;a[15]=a[19]=-4*D2;a[30]=a[31]=18*D2;a[7]=13*Math.sin(p)*D2;if(this.d.id==='layl')a[31]=60*D2}this.lift=.11*Math.abs(Math.cos(p));return[a,26]}this.lift=0;
+  if(s==='idle'){const sp=Math.hypot(this.v[0],this.v[2]);this.lift=0;if(this.lnd>0)return[PO.land,34];if(this.skid>0)return[PO.skid,30];if(sp>1.5&&Math.hypot(this.mx,this.mz)>.15){const a=TMP,p=this.ph,big=this.d.id==='ghaith',L=(q,i,K)=>{const s=Math.sin(q),c=Math.cos(q);a[i]=(-32-60*s)*D2;a[i+2]=3*D2;a[K]=(14+98*Math.max(0,c)+16*Math.max(0,-s)*Math.max(0,-c))*D2;a[K+1]=(s<0?22*-s:-8*s)*D2};a.fill(0);a[3]=(big?8:13)*D2;a[5]=this.ln;a[6]=(big?18:36)*D2;a[9]=(big?-20:-44)*D2;const r=this.str||0,bk=Math.abs(r)>2.3,hy=bk?(r-Math.sign(r)*Math.PI)*.5:clamp(r,-1.2,1.2),q=bk?-p:p;a[4]=-9*Math.sin(p)*D2+hy;L(q,20,23);L(q+Math.PI,25,28);
+     if(big){a[12]=44*Math.sin(p)*D2;a[16]=-44*Math.sin(p)*D2;a[14]=a[18]=16*D2;a[15]=a[19]=-88*D2;a[7]=-14*Math.sin(p)*D2}else{a[12]=(40+5*Math.sin(p*2))*D2;a[16]=(40-5*Math.sin(p*2))*D2;a[14]=a[18]=11*D2;a[15]=a[19]=-4*D2;a[30]=a[31]=18*D2;a[7]=13*Math.sin(p)*D2;if(this.d.id==='layl')a[31]=60*D2}if(r){a.set(PO[id].subarray(12,20),12);a[7]-=hy*.7;a[10]-=hy*.3;a[6]*=bk?.3:.6;a[9]*=bk?.3:.6;a[3]*=bk?.3:.7}this.lift=.11*Math.abs(Math.cos(p));return[a,26]}this.lift=0;
    const a=TMP;a.set(PO[id]);const b=Math.sin(G.t*5.2+this.side*2);a[6]+=b*.05;a[12]+=b*.07;a[16]-=b*.07;a[23]+=b*.075;a[28]+=b*.075;a[20]-=b*.037;a[25]-=b*.037;return[a,10]}
   return[PO[id],10]}
  anim(dt,rt){const c=this.cur;if(dt>0){

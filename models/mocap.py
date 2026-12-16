@@ -86,8 +86,9 @@ def events(name,fps=120):
         r=np.array([(Ry@(j[e]-j['neck']))[2] for j in js]);pk=[i for i in range(5,len(r)-5) if r[i]==r[i-5:i+6].max() and r[i]>np.percentile(r,90)]
         print(e,[(round(i/fps,2),round(float(r[i]),1)) for i in pk][:12])
 # pose name -> (clip, impact time s, strike limb, mirror, windup: pick least reach in this many s before impact, else 0)
-PICK={'idle':('14_01',3.4,'wrR',False,0),'idleB':('14_01',13.99,'wrR',False,.3),'jabR':('144_20',3.71,'wrR',False,0)}
-EXAG=1.25  # torso and legs pushed further than the real capture, for an anime read
+PICK={'idle':('14_01',3.4,'wrR',False,0),'idleB':('14_01',13.99,'wrR',False,.3),'jabR':('144_20',3.71,'wrR',False,0),
+      'kickR':('144_05',6.8,'anR',False,0),'upper':('14_01',23.82,'wrR',False,0)}
+EXAG=1.25;EXN=('idle','idleB','jabR')  # stances pushed further for an anime read; not kicks: euler scaling near 90 deg flips limbs
 def mirror(a):  # same as mir() in 3_game.js
     o=a.copy()
     for i in(3,6,9):o[i+1]=-a[i+1];o[i+2]=-a[i+2]
@@ -99,7 +100,9 @@ def export():
         if c not in cache:cache[c]=[J(P) for P in clip(c)]
         js=cache[c];i=int(t*120);Ry=heading(js[max(0,i-240):i+240],[lim])
         if wu:i=min(range(i-int(wu*120),i-6),key=lambda k:(Ry@(js[k][lim]-js[k]['neck']))[2])
-        a=pose(js[i],Ry);a[3:12]*=EXAG;a[20:30]*=EXAG;out[name]=[round(float(x),4) for x in (mirror(a) if mi else a)]
+        a=pose(js[i],Ry);
+        if name in EXN:a[3:12]*=EXAG;a[20:30]*=EXAG
+        out[name]=[round(float(x),4) for x in (mirror(a) if mi else a)]
     os.makedirs(os.path.join(ROOT,'tmp'),exist_ok=True);json.dump(out,open(os.path.join(ROOT,'tmp','mocap_poses.json'),'w'))
     # write the poses into PO in 3_game.js as ps({...}) degrees, same key names as IX
     K=dict(r=3,s=6,n=9,la=12,ra=16,ll=20,rl=25);E=dict(le=15,re=19,lk=23,rk=28)
